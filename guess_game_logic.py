@@ -4,7 +4,7 @@ import json
 import random
 import re
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import urlsplit
@@ -48,6 +48,14 @@ def climb_stage(stage):
     # Past the last stage the range stays at 200, but you keep losing a try.
     extra = stage - len(CLIMB_STAGES)
     return {'tries': max(3, 6 - extra), 'max_num': 200}
+
+
+def local_time(data):
+    """The time where the player is. The online server can be in another time zone,
+    so on the website data['utc_offset'] says how many minutes to add."""
+    if 'utc_offset' not in data:
+        return datetime.now()
+    return datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=data['utc_offset'])
 
 
 # ---------- Checking what people type ----------
@@ -127,7 +135,7 @@ def unlock_achievements(game):
     names = []
     for key, (name, description, is_earned) in ACHIEVEMENTS.items():
         if key not in game.data['achievements'] and is_earned(game):
-            game.data['achievements'][key] = date.today().isoformat()
+            game.data['achievements'][key] = local_time(game.data).date().isoformat()
             names.append(name)
     return names
 
@@ -202,7 +210,7 @@ def write_file(file):
 
 
 def is_count(value):
-    return type(value) is int and value >= 0
+    return type(value) is int and 0 <= value < 10 ** 9
 
 
 def is_daily_result(day, result):
@@ -226,23 +234,35 @@ def fill_in(defaults, saved):
             defaults[key] = value
 
 
-def load_data():
-    """Returns the current profile, with defaults for anything not saved yet."""
-    file = read_file()
-    saved = file['profiles'][file['current']]
+def load_profile(saved):
+    """Turns a saved profile into usable data, with defaults for anything missing or wrong."""
+    sections = {name: section for name, section in saved.items() if isinstance(section, dict)}
     data = empty_profile()
-    fill_in(data, saved)
-    data['achievements'] = dict(saved.get('achievements', {}))
-    data['daily'] = {day: result for day, result in saved.get('daily', {}).items()
+    fill_in(data, sections)
+    data['achievements'] = {key: day for key, day in sections.get('achievements', {}).items()
+                            if key in ACHIEVEMENTS and isinstance(day, str)}
+    data['daily'] = {day: result for day, result in sections.get('daily', {}).items()
                      if is_daily_result(day, result)}
     data['settings']['friend'] = clean_name(data['settings']['friend']) or 'Guest'
-    data['name'] = file['current']
     data['unsaved'] = False
     return data
 
 
+def load_data():
+    """Returns the current profile from the save file."""
+    file = read_file()
+    data = load_profile(file['profiles'][file['current']])
+    data['name'] = file['current']
+    return data
+
+
 def save_data(data):
-    """Saves the profile. If that fails, data['unsaved'] is True and the app tries again."""
+    """Saves the profile. The website puts its own save function in data['save']."""
+    data.get('save', save_to_file)(data)
+
+
+def save_to_file(data):
+    """If this fails, data['unsaved'] is True and the app tries again."""
     try:
         file = read_file()
         if DATA_FILE.exists() and data['name'] not in file['profiles']:
@@ -542,7 +562,7 @@ class Daily:
 
     def __init__(self, data):
         self.data = data
-        self.day = date.today()
+        self.day = local_time(data).date()
         self.unlocked = []
         self.hunt = Hunt(daily_number(self.day), DAILY_MAX)
         self.mood = 'start'
@@ -574,7 +594,7 @@ class Daily:
 
 
 def daily_stats(data, today=None):
-    today = today or date.today()
+    today = today or local_time(data).date()
     # An attempt you never finished counts as a loss once its day is over.
     results = {}
     for day, result in data['daily'].items():

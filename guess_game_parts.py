@@ -1,4 +1,4 @@
-"""Small building blocks for the screen, used by both the app and the online server."""
+"""Small building blocks for the screen, used by all the screens."""
 
 from nicegui import ui
 
@@ -12,6 +12,12 @@ def button(text, on_click, style='main-button'):
     # color=None stops NiceGUI adding its own colours, so the CSS decides.
     return ui.button(text, on_click=on_click, color=None) \
         .props('flat no-caps').classes(style)
+
+
+def make_guess_button(on_click):
+    # Without the second line, pressing it would close the keyboard on a phone.
+    return button('Guess', on_click) \
+        .on('mousedown', js_handler='(event) => event.preventDefault()')
 
 
 def pills(options, current, on_pick):

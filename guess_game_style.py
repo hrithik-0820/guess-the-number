@@ -17,6 +17,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .nicegui-content { padding: 0; }
+.loading { width: 100%; margin-top: 40vh; text-align: center; }
 
 /* No scrollbars. The mouse wheel, touch and the keyboard still scroll. */
 * { scrollbar-width: none; }
@@ -31,7 +32,7 @@ body::after { content: ""; position: fixed; inset: auto 0 0 0; height: 56px; opa
 @keyframes more-below { from, 85% { opacity: 1; } to { opacity: 0; } }
 
 /* Layout: menu on top, everything else centred in the space below it */
-.shell { width: 100%; min-height: 100vh; gap: 0; align-items: center; }
+.shell { width: 100%; min-height: 100vh; min-height: 100dvh; gap: 0; align-items: center; }
 .q-tab-panels { flex: 1; width: 100%; display: flex; background: transparent !important; }
 .q-tab-panels > .q-panel { flex: 1; height: auto; display: flex; }
 .q-tab-panel { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 12px 24px 20px; }
@@ -72,7 +73,6 @@ body::after { content: ""; position: fixed; inset: auto 0 0 0; height: 56px; opa
 
 /* Number line and latest guesses */
 .guesses { justify-content: center; gap: 4px 20px; }
-@media (max-width: 480px) { .guesses { gap: 4px 10px; font-size: 13px; } .title { font-size: 1.35rem; } }
 .track { position: relative; width: 100%; height: 3px; background: var(--line); border-radius: 2px; }
 .range { position: absolute; top: 0; bottom: 0; min-width: 4px; background: var(--ink); border-radius: 2px; }
 
@@ -99,8 +99,9 @@ body::after { content: ""; position: fixed; inset: auto 0 0 0; height: 56px; opa
 .day.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--muted); }
 .day.win { background: var(--won); color: var(--bg); }
 .day.loss { background: transparent; border: 2px solid var(--lost); color: var(--lost); }
-.year-scroll { max-width: 100%; overflow-x: auto; padding-bottom: 8px; }
-.year { display: grid; grid-auto-flow: column; gap: 3px; width: max-content; margin: 0 auto;
+/* Right to left, so that a narrow screen starts at today instead of a year ago. */
+.year-scroll { max-width: 100%; overflow-x: auto; padding-bottom: 8px; direction: rtl; }
+.year { direction: ltr; display: grid; grid-auto-flow: column; gap: 3px; width: max-content; margin: 0 auto;
         grid-template-rows: 18px repeat(7, 12px); grid-auto-columns: 12px;
         grid-template-columns: 34px; font-size: 11px; line-height: 12px; color: var(--muted); }
 .year i { display: block; border-radius: 3px; background: var(--line); }
@@ -142,6 +143,25 @@ body::after { content: ""; position: fixed; inset: auto 0 0 0; height: 56px; opa
 
 .danger { color: var(--lost); }
 
+/* Phones */
+@media (max-width: 600px) {
+  .q-tab-panel { padding: 8px 16px 16px; }
+  .menu { padding: 12px 0 4px; }
+  .menu .q-tab { padding: 0 8px; }
+  .menu .q-tab__label { font-size: 14px; }
+  .title { font-size: 1.35rem; }
+  .guesses { gap: 4px 10px; font-size: 13px; }
+  .level { padding: 4px 11px; }
+  .stat-row { flex-wrap: wrap; row-gap: 16px; }
+  .stat-row > * { flex: 1 1 30% !important; }
+  .stat-row:has(> :nth-child(4):last-child) > * { flex-basis: 45% !important; }   /* two by two */
+  .stat-large { font-size: 2.2rem; }
+  .review-grid { gap: 10px 18px; }
+  .guide { font-size: 15px; }
+  .guide table { font-size: 13px; }
+  .guide th, .guide td { padding-right: 8px; }
+}
+
 .q-toggle__inner--truthy { color: var(--won) !important; }
 .q-dialog .q-card { background: var(--bg); color: var(--ink); border: 1px solid var(--line);
                     border-radius: 16px; box-shadow: none; padding: 24px; }
@@ -162,6 +182,10 @@ const TUNES = {
   lost: [[330, 0], [262, 0.16], [196, 0.32]],
 };
 let audio;
+// Phones only allow sound after a touch, so get it ready at the first one.
+for (const event of ['pointerup', 'keydown']) {
+  addEventListener(event, () => { audio = audio || new AudioContext(); audio.resume(); }, { once: true });
+}
 function playSound(name) {
   audio = audio || new AudioContext();
   for (const [pitch, delay] of TUNES[name]) {
