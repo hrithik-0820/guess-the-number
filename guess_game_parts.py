@@ -24,7 +24,7 @@ def pills(options, current, on_pick):
     """A row of choices, such as the levels. options is {value: text}."""
     with ui.row().classes('gap-1 justify-center'):
         for value, text in options.items():
-            style = 'level active' if value == current else 'level'
+            style = f'level pick-{value}' + (' active' if value == current else '')
             button(text, lambda value=value: on_pick(value), style)
 
 

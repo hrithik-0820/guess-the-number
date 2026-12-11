@@ -196,9 +196,9 @@ def build_play_tab(page):
     def scores():
         with ui.row().classes('stats no-wrap gap-2'):
             show_stat('Tries', game.tries)
-            show_stat('Lives', '♥' * game.lives + '♡' * (LIVES - game.lives))
+            show_stat('Lives', '♥' * game.lives + '♡' * (LIVES - game.lives), 'stat lost')
             show_stat('Streak', game.streak)
-            show_stat('Cleared' if game.level == 'climb' else 'Score', game.score)
+            show_stat('Cleared' if game.level == 'climb' else 'Score', game.score, 'stat points')
             show_stat('Best', game.high_score)
 
     def update_info():
@@ -303,19 +303,20 @@ def build_play_tab(page):
 
     with ui.column().classes('screen'):
         level_buttons()
-        ui.space().style('max-height: 56px; min-height: 16px')
-        message()
-        number = BigNumber(submit_guess)
-        info = ui.label().classes('muted text-center').style('min-height: 24px; margin-bottom: 28px')
-        progress()
-        guess_button = make_guess_button(submit_guess)
-        next_button = button('Next round', next_round).classes('next-round')
+        ui.space().style('max-height: 32px; min-height: 12px')
+        with ui.column().classes('stage'):
+            message()
+            number = BigNumber(submit_guess)
+            info = ui.label().classes('info')
+            progress()
+        guess_button = make_guess_button(submit_guess).style('margin-top: 18px')
+        next_button = button('Next round', next_round).classes('next-round').style('margin-top: 18px')
         next_button.set_visibility(False)
-        hint_button = button('Odd or even? Costs 1 try', take_hint, 'text-button').style('margin-top: 8px')
+        hint_button = button('Odd or even? Costs 1 try', take_hint, 'soft-button')
         review_button = button('Review', lambda: page.open_review(
-            game.guesses, game.secret_number, game.max_num), 'text-button').style('margin-top: 8px')
+            game.guesses, game.secret_number, game.max_num), 'soft-button')
         review_button.set_visibility(False)
-        ui.space().style('max-height: 56px; min-height: 16px')
+        ui.space().style('max-height: 32px; min-height: 12px')
         scores()
 
     update_screen()
@@ -348,7 +349,11 @@ def build_daily_tab(page):
         ui.label(f'{daily.day:%A} {daily.day.day} {daily.day:%B}').classes('muted')
         ui.space().style('max-height: 16px; min-height: 12px')
         show_week(page.data)
-        ui.space().style('max-height: 40px; min-height: 16px')
+        ui.space().style('max-height: 28px; min-height: 12px')
+
+    @ui.refreshable
+    def message():
+        daily = state.daily
         last = daily.hunt.guesses[-1] if daily.hunt.guesses else None
         text = {
             'start': f"Today's number is from 0 to {DAILY_MAX}",
@@ -368,7 +373,7 @@ def build_daily_tab(page):
         stats = daily_stats(page.data)
         with ui.row().classes('stats no-wrap gap-2'):
             show_stat('Tries left', state.daily.tries)
-            show_stat('Streak', stats['current_streak'])
+            show_stat('Streak', stats['current_streak'], 'stat points')
             show_stat('Best streak', stats['best_streak'])
 
     def update_info():
@@ -382,6 +387,7 @@ def build_daily_tab(page):
 
     def redraw():
         top.refresh()
+        message.refresh()
         progress.refresh()
         scores.refresh()
         update_info()
@@ -428,14 +434,16 @@ def build_daily_tab(page):
 
     with ui.column().classes('screen'):
         top()
-        number = BigNumber(submit_guess)
-        info = ui.label().classes('muted text-center').style('min-height: 24px; margin-bottom: 28px')
-        progress()
-        guess_button = make_guess_button(submit_guess)
-        with ui.row().classes('gap-3 justify-center') as finished_buttons:
+        with ui.column().classes('stage'):
+            message()
+            number = BigNumber(submit_guess)
+            info = ui.label().classes('info')
+            progress()
+        guess_button = make_guess_button(submit_guess).style('margin-top: 18px')
+        with ui.row().classes('gap-3 justify-center').style('margin-top: 18px') as finished_buttons:
             button('Review', review_round, 'side-button')
             button('Daily stats', lambda: page.show_stats('daily'))
-        ui.space().style('max-height: 56px; min-height: 16px')
+        ui.space().style('max-height: 32px; min-height: 12px')
         scores()
 
     update_screen()
@@ -616,13 +624,14 @@ def build_versus_tab(page):
                         .props(f'dense maxlength={MAX_NAME_LENGTH} aria-label="Name of the other player"') \
                         .classes('name-box').on('blur', change_friend).on('keydown.enter', change_friend)
             ui.space().style('max-height: 32px')
-            message()
-            number = BigNumber(submit_guess)
-            ui.space().style('max-height: 28px; min-height: 12px')
-            progress()
-            guess_button = make_guess_button(submit_guess)
-            next_button = button('Next round', next_round).classes('next-versus')
-            ui.space().style('max-height: 56px; min-height: 16px')
+            with ui.column().classes('stage'):
+                message()
+                number = BigNumber(submit_guess)
+                ui.space().style('height: 16px; flex: none')
+                progress()
+            guess_button = make_guess_button(submit_guess).style('margin-top: 18px')
+            next_button = button('Next round', next_round).classes('next-versus').style('margin-top: 18px')
+            ui.space().style('max-height: 32px; min-height: 12px')
             scores()
         with ui.column().classes('w-full items-center justify-center').style('flex: 1') as reverse_area:
             build_reverse(page)
@@ -650,7 +659,7 @@ def build_reverse(page):
     @ui.refreshable
     def view():
         computer = state.computer
-        with ui.column().classes('w-full items-center').style('gap: 20px'):
+        with ui.column().classes('stage').style('gap: 20px; padding: 28px'):
             if computer is None:
                 ui.label('Think of a number from 0 to 100').classes('title')
                 ui.label('Keep it secret. The computer will find it in 7 guesses or fewer.') \
@@ -661,9 +670,9 @@ def build_reverse(page):
                 ui.label(f'Guess {computer.count}. Is it this?').classes('title')
                 ui.label(str(computer.number)).classes('hero')
                 with ui.row().classes('justify-center gap-3'):
-                    button('↓ Lower', lambda: reply('lower'), 'side-button')
+                    button('↓ Lower', lambda: reply('lower'), 'side-button go-high')
                     button("That's it", lambda: reply('correct'))
-                    button('↑ Higher', lambda: reply('higher'), 'side-button')
+                    button('↑ Higher', lambda: reply('higher'), 'side-button go-low')
                 ui.label(f'Between {computer.low} and {computer.high}').classes('muted')
 
             elif computer.status == 'found':
@@ -696,7 +705,7 @@ def build_stats_tab(page):
     def content():
         pills({'overview': 'Overview', 'daily': 'Daily', 'awards': 'Awards'}, state.view, pick)
         with ui.column().classes('w-full items-center justify-center') \
-                .style('flex: 1; gap: 32px; padding-top: 24px'):
+                .style('flex: 1; gap: 24px; padding-top: 24px'):
             views[state.view](page.data)
 
     def show_stats(view):
@@ -717,12 +726,12 @@ def show_overview(data):
         show_stat('Win rate', f'{won / played:.0%}' if played else '–', 'stat-large')
         show_stat('Best streak', stats['best_streak'], 'stat-large')
         show_stat('Guesses per win', f"{stats['guesses_in_wins'] / won:.1f}" if won else '–', 'stat-large')
-    with ui.column().classes('stats gap-4 items-center').style('max-width: 720px; padding-top: 28px'):
+    with ui.column().classes('stats gap-4 items-center').style('max-width: 720px; padding: 20px'):
         ui.label('Best scores').classes('font-medium')
         with ui.row().classes('w-full no-wrap stat-row'):
             for mode in MODES:
                 show_stat(mode.capitalize(), data['high_scores'][mode])
-    with ui.column().classes('stats gap-4 items-center').style('max-width: 720px; padding-top: 28px'):
+    with ui.column().classes('stats gap-4 items-center').style('max-width: 720px; padding: 20px'):
         ui.label('Matches won and lost against the computer').classes('font-medium')
         with ui.row().classes('w-full no-wrap stat-row'):
             for level in BOT_LEVELS:
@@ -739,7 +748,7 @@ def show_daily_stats(data):
         show_stat('Solved', f'{won / played:.0%}' if played else '–', 'stat-large')
         show_stat('Current streak', stats['current_streak'], 'stat-large')
         show_stat('Best streak', stats['best_streak'], 'stat-large')
-    with ui.column().classes('stats gap-4 items-center').style('padding-top: 28px'):
+    with ui.column().classes('stats gap-4 items-center').style('padding: 20px'):
         ui.label('The past year').classes('font-medium')
         with ui.element('div').classes('year-scroll'):
             ui.html(year_html(stats['results'], local_time(data).date()), sanitize=False)
@@ -793,7 +802,7 @@ def build_guide_tab(page):
     def content():
         pills({'basics': 'How to play', 'scoring': 'Scoring', 'modes': 'Modes', 'better': 'Get better'},
               state.view, pick)
-        with ui.column().classes('guide gap-0').style('padding: 32px 0'):
+        with ui.column().classes('guide gap-0'):
             if state.view == 'basics':
                 ui.markdown(guide.BASICS)
             elif state.view == 'scoring':

@@ -320,7 +320,7 @@ def build_online_screen(page):
 
     # ---------- The screen ----------
 
-    with ui.column().classes('screen').style('gap: 16px') as lobby:
+    with ui.column().classes('screen stage').style('gap: 16px') as lobby:
         ui.label('Play with friends anywhere').classes('title')
         ui.label(f'Take turns hunting for the same number. First to win {VERSUS_TARGET} rounds wins.') \
             .classes('muted text-center')
@@ -339,7 +339,7 @@ def build_online_screen(page):
             create_button.classes(replace='side-button')
             join_button.classes(replace='main-button')
 
-    with ui.column().classes('screen').style('gap: 16px') as waiting:
+    with ui.column().classes('screen stage').style('gap: 16px') as waiting:
         notice_label = ui.label().classes('title').props('role=status')
         code_label = ui.label().classes('room-code')
         button('Copy invite link', None).on(
@@ -350,15 +350,16 @@ def build_online_screen(page):
         button('Leave room', leave, 'text-button')
 
     with ui.column().classes('screen') as match_area:
-        message()
-        number = BigNumber(submit_guess)
-        presence = ui.label().classes('muted text-center').style('min-height: 24px; margin-bottom: 16px')
-        progress()
-        guess_button = make_guess_button(submit_guess)
-        next_button = button('Next round', next_round)
-        ui.space().style('max-height: 56px; min-height: 16px')
+        with ui.column().classes('stage'):
+            message()
+            number = BigNumber(submit_guess)
+            presence = ui.label().classes('info')
+            progress()
+        guess_button = make_guess_button(submit_guess).style('margin-top: 18px')
+        next_button = button('Next round', next_round).style('margin-top: 18px')
+        ui.space().style('max-height: 32px; min-height: 12px')
         scores()
-        button('Leave room', leave, 'text-button').style('margin-top: 16px')
+        button('Leave room', leave, 'text-button').style('margin-top: 10px')
 
     update_screen()
     ui.timer(0.3, tick)
@@ -368,4 +369,4 @@ if __name__ == '__main__':
     # The hosting service says which port to use. At home it is 8080.
     # reconnect_timeout gives phones time to come back after losing signal.
     ui.run(title='Guess the Number', host='0.0.0.0', port=int(os.environ.get('PORT', 8080)),
-           show=False, reload=False, dark=None, favicon=ICON, reconnect_timeout=30)
+           show=False, reload=False, dark=True, favicon=ICON, reconnect_timeout=30)
